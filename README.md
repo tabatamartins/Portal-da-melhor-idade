@@ -1,57 +1,96 @@
-# Portal da Melhor Idade
+# Portal da Melhor Idade — Hortolândia/SP
 
-Aplicação web em Java 17, Spring Boot 3.3.4, Thymeleaf e JPA.
+Aplicação web acessível (PWA) desenvolvida no **Instituto Federal de São Paulo (IFSP) – Campus Hortolândia**, na disciplina de *Prática em Sociedade e Informática III*, para facilitar o acesso de pessoas idosas a serviços públicos municipais, estaduais e federais em Hortolândia/SP (Saúde, Direitos e Benefícios, Transporte e Lazer e Canais de Emergência), com suporte a assistente virtual por texto e voz.
+
+- **Aplicação publicada:** https://portal-melhor-idade.onrender.com
+- **Repositório:** https://github.com/tabatamartins/Portal-da-melhor-idade
+
+---
+
+## Tecnologias utilizadas
+
+- **Linguagem e Backend:** Java 17, Spring Boot 3.3.4 (Web, Thymeleaf, Spring Data JPA)
+- **Banco de Dados e Migrações:** H2 em memória (perfil `dev`), PostgreSQL (perfil `prod`) e Flyway
+- **Frontend e Acessibilidade:** HTML5, CSS3, JavaScript (SPA leve), PWA (`manifest.json` + Service Worker), diretrizes WCAG 2.1 (A/AA) e e-MAG, fonte Atkinson Hyperlegible, alto contraste, leitura em voz alta (`SpeechSynthesis`) e reconhecimento de voz (`SpeechRecognition`)
+- **Inteligência Artificial:** Google Gemini (`gemini-3.5-flash-lite`) com *Structured Outputs*, validação estrita de ferramentas (`ValidadorTools`) e contingência offline (`LlmSimulado`)
+- **Infraestrutura e Testes:** Apache Maven, JUnit 5, MockMvc, Docker, Render e GitHub Actions (keep-alive)
+
+---
 
 ## Como executar localmente
 
-1. Instale Java 17 e Maven.
-2. Na pasta do projeto, execute:
+1. Instale **Java 17+** e **Apache Maven**.
+2. Clone o repositório e acesse a pasta do projeto:
+
+   ```bash
+   git clone https://github.com/tabatamartins/Portal-da-melhor-idade.git
+   cd Portal-da-melhor-idade
+   ```
+
+3. Execute a aplicação:
 
    ```bash
    mvn spring-boot:run
    ```
 
-3. Acesse http://localhost:8080. O perfil padrão `dev` utiliza H2 em memória e escuta somente em `127.0.0.1`.
+4. Abra **http://localhost:8080** no navegador.
+   - O perfil padrão `dev` utiliza H2 em memória (escutando apenas em `127.0.0.1`), aplica as migrações Flyway automaticamente e popula o catálogo inicial (4 seções, 12 serviços e 5 canais de emergência).
 
-Para executar os testes: `mvn test`.
+---
 
-## Banco de dados
+## Como testar
 
-- Desenvolvimento: H2 em memória, configurado em `application-dev.properties`. Os dados são recriados a cada inicialização.
-- Produção: ative `--spring.profiles.active=prod` para usar PostgreSQL e configure `DB_URL`, `DB_USER` e `DB_PASS` no ambiente antes de iniciar.
-- O esquema é versionado pelo Flyway em `src/main/resources/db/migration`. O Hibernate usa `ddl-auto=validate`; não atualiza tabelas automaticamente.
+Na raiz do projeto, execute:
 
-## Preparação para hospedagem em nuvem (Docker / Render)
+```bash
+mvn test
+```
 
-O projeto inclui um `Dockerfile` para gerar a imagem da aplicação com Java 17. O container inicia com o perfil `prod`.
+A suíte executa **42 testes automatizados** cobrindo o orquestrador do agente (`AgenteServiceTest`), motor local (`LlmSimuladoTest`), catálogo e banco H2/Flyway (`CatalogoServiceTest`), resiliência do cliente Gemini (`GeminiLlmClientTest`) e endpoints web (`PaginaControllerTest`).
 
-Configure no serviço de hospedagem as variáveis abaixo (não coloque valores secretos no Git):
+---
 
-- `DB_URL`: URL JDBC completa do PostgreSQL, no formato `jdbc:postgresql://HOST:5432/NOME_DO_BANCO`.
-- `DB_USER`: usuário do banco PostgreSQL.
-- `DB_PASS`: senha do banco PostgreSQL.
-- `GEMINI_API_KEY`: opcional; chave do Google AI Studio.
-- `PORT`: opcional; a plataforma normalmente fornece essa variável automaticamente.
+## Variáveis de ambiente
 
-No Render, crie um serviço do tipo **Web Service** conectado ao repositório Git e escolha **Docker** como ambiente. Crie também um PostgreSQL e copie host, porta, nome do banco, usuário e senha para montar `DB_URL`, `DB_USER` e `DB_PASS`. Use a conexão interna do banco quando o serviço estiver na mesma região.
+Configure as variáveis abaixo no ambiente de hospedagem (ex.: Render — definidas em [`render.yaml`](render.yaml)). **Nunca** versione senhas ou chaves de API no Git.
 
-O perfil `prod` exige as três variáveis do PostgreSQL. Se estiverem ausentes ou incorretas, a aplicação não inicia; isso evita publicar acidentalmente usando H2 em memória. A primeira inicialização executa as migrações Flyway automaticamente.
+| Variável | Obrigatória (prod) | Descrição |
+| --- | --- | --- |
+| `DB_HOST` | Sim (via `render.yaml`) | Host do banco PostgreSQL no Render |
+| `DB_PORT` | Sim (via `render.yaml`) | Porta do banco PostgreSQL (padrão `5432`) |
+| `DB_NAME` | Sim (via `render.yaml`) | Nome do banco PostgreSQL (`pmi`) |
+| `DB_USER` | Sim | Usuário do banco PostgreSQL |
+| `DB_PASS` | Sim | Senha do banco PostgreSQL |
+| `DB_URL` | Opcional | URL JDBC completa (`jdbc:postgresql://HOST:PORTA/BANCO`), caso não use `DB_HOST`/`DB_PORT`/`DB_NAME` |
+| `GEMINI_API_KEY` | Opcional | Chave de API do Google AI Studio (`sync: false` no Render). Sem ela, o sistema usa `LlmSimulado` |
+| `GEMINI_MODEL` | Opcional | Modelo do Gemini utilizado (padrão: `gemini-3.5-flash-lite`) |
+| `PORT` | Opcional | Porta HTTP fornecida automaticamente pelo Render (padrão: `8080`) |
 
-Antes de publicar, execute `mvn test` localmente e confira se os dados, telefones, endereços e horários do catálogo estão corretos. Não use dados pessoais reais nos testes do agente.
+> **Privacidade e segurança:** a chave do Gemini é enviada exclusivamente pelo cabeçalho `x-goog-api-key` (nunca na URL). Quando o Gemini está habilitado, o texto enviado ao assistente é transmitido ao Google para interpretação; não informe dados pessoais ou sensíveis. O endpoint `/api/agente` aplica limite básico de 20 requisições por minuto por endereço IP.
 
-## Integração Gemini
-
-A integração é opcional. Configure `GEMINI_API_KEY` no ambiente para habilitá-la. O modelo pode ser alterado por `GEMINI_MODEL` (padrão: `gemini-3.5-flash-lite`). Sem chave ou em caso de falha, o sistema usa `LlmSimulado`. A resposta da API inclui o campo `origem` para identificar o provedor utilizado.
-
-**Privacidade:** quando o Gemini está habilitado, o texto enviado pelo usuário é transmitido ao Google para interpretação. Não envie dados pessoais ou sensíveis. O assistente não deve ser usado para diagnóstico, aconselhamento médico ou emergências.
+---
 
 ## Estrutura principal
 
-- `service/GeminiLlmClient`: integração remota e fallback.
-- `service/LlmSimulado`: interpretação local por regras.
-- `service/ValidadorTools`: whitelist e validação das ferramentas.
-- `service/AgenteService`: orquestração das intenções.
-- `service/CatalogoService`: consulta o catálogo via JPA.
-- `controller/AgenteController`: endpoint `POST /api/agente`.
+- `controller/PaginaController`: entrega a página inicial (`GET /`) e o catálogo em `window.PMI_CATALOGO`.
+- `controller/AgenteController`: endpoint `POST /api/agente` com limite básico por IP.
+- `service/GeminiLlmClient`: cliente HTTP para o Google Gemini com timeout limitado e fallback automático.
+- `service/LlmSimulado`: motor local de contingência offline por regras e expressões regulares.
+- `service/ValidadorTools`: whitelist de ferramentas (`ajustarFonte`, `alterarContraste`, `navegarParaSecao`, `executarLeituraVoz`) e validação de parâmetros.
+- `service/AgenteService`: orquestração do assistente, limiar de confiança (`0,80`) e fluxo alternativo `FA01`.
+- `service/CatalogoService` e `service/DataInitializer`: consulta via JPA e carga inicial dos serviços de Hortolândia/SP.
 
-O conteúdo de serviços públicos precisa ser conferido diretamente nos canais oficiais antes de uma publicação.
+---
+
+## Equipe
+
+- **Tabata Vitória Martins de Jesus** — Desenvolvimento de Software, Arquitetura e Acessibilidade
+- **Luis Fernando Esteves Quintela** — Pesquisa, Levantamento de Requisitos e Desenvolvimento
+- **Sarah Alves Soares** — Pesquisa e Design de Experiência do Usuário (UX)
+- **Prof. Carlos Eduardo Pagani** — Orientação e Coordenação Pedagógica (IFSP Campus Hortolândia)
+
+---
+
+## Licença
+
+**Licença:** o código-fonte é licenciado sob a Apache License 2.0 (arquivo [`LICENSE`](LICENSE)). Os dados do catálogo de serviços (endereços, telefones e horários de serviços públicos) são dedicados ao domínio público sob CC0 1.0 (arquivo [`LICENSE-DADOS`](LICENSE-DADOS)).
