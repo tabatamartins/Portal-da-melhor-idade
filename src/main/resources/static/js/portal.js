@@ -457,6 +457,11 @@ if("serviceWorker" in navigator){
  });
 }
 var pwaDeferredPrompt=null;
+function appJaInstalado(){
+ return localStorage.getItem("pmi_app_instalado")==="true"||
+  window.matchMedia("(display-mode: standalone)").matches||
+  window.navigator.standalone===true;
+}
 function escondeBannerPWA(){
  var b=$("#pwa-install-banner");
  if(b){
@@ -464,20 +469,29 @@ function escondeBannerPWA(){
   b.style.display="none";
  }
 }
+function mostraBannerPWA(){
+ var b=$("#pwa-install-banner");
+ if(b){
+  b.hidden=false;
+  b.style.display="";
+ }
+}
 
-// Se o app já foi instalado ou está em modo standalone, esconde permanentemente
-if(localStorage.getItem("pmi_app_instalado")==="true"||window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true){
+// Mantém o botão sempre visível e só esconde quando o app já estiver instalado
+if(appJaInstalado()){
  localStorage.setItem("pmi_app_instalado","true");
  escondeBannerPWA();
+} else {
+ mostraBannerPWA();
 }
 
 window.addEventListener("beforeinstallprompt",function(e){
  e.preventDefault();pwaDeferredPrompt=e;
- if(localStorage.getItem("pmi_app_instalado")==="true"||window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true){
+ if(appJaInstalado()){
   escondeBannerPWA();
   return;
  }
- var banner=$("#pwa-install-banner");if(banner)banner.hidden=false;
+ mostraBannerPWA();
 });
 
 // Quando instalado com sucesso, salva no localStorage e esconde o banner permanentemente
@@ -501,17 +515,18 @@ document.addEventListener("click",function(e){
    pwaDeferredPrompt.userChoice.then(function(r){
     if(r&&r.outcome==="accepted"){
      localStorage.setItem("pmi_app_instalado","true");
+     escondeBannerPWA();
     }
     pwaDeferredPrompt=null;
-    escondeBannerPWA();
    });
   } else {
-   localStorage.setItem("pmi_app_instalado","true");
-   escondeBannerPWA();
+   var desc=$("#pwa-banner-desc");
+   if(desc){
+    desc.textContent="No Android/Chrome: toque nos 3 pontinhos (⋮) e em 'Instalar aplicativo'. No iPhone (Safari): toque em Compartilhar e em 'Adicionar à Tela de Início'.";
+   }
   }
   return;
  }
- if(t.id==="pwa-dismiss-btn"){escondeBannerPWA();return}
  if(d.go){e.preventDefault();if(d.go==="back")voltar();else{hist.length=d.go==="home"?0:hist.length;go(d.go)}}
  else if(d.det){var p=d.det.split(":");go("det",p[0],+p[1])}
  else if(d.a)ajusta(d.a);
