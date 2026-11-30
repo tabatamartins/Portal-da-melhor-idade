@@ -2,14 +2,14 @@ name: Manter Servidor Acordado (Keep-Alive)
 
 on:
   schedule:
-    # Executa a cada 10 minutos para impedir que o Render hiberne
-    - cron: '*/10 * * * *'
+    # Executa a cada 5 minutos para compensar atrasos do cron e reduzir hibernação no Render
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
   keepalive:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping no Portal da Melhor Idade
+      - name: Ping no endpoint de saúde do Portal da Melhor Idade
         run: |
-          curl -s -f --max-time 20 "https://portal-melhor-idade.onrender.com" > /dev/null || true
+          curl -s -f --retry 2 --retry-delay 5 --max-time 25 "https://portal-melhor-idade.onrender.com/health" > /dev/null || true

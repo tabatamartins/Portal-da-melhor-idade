@@ -46,7 +46,7 @@ Na raiz do projeto, execute:
 mvn test
 ```
 
-A suíte executa **42 testes automatizados** cobrindo o orquestrador do agente (`AgenteServiceTest`), motor local (`LlmSimuladoTest`), catálogo e banco H2/Flyway (`CatalogoServiceTest`), resiliência do cliente Gemini (`GeminiLlmClientTest`) e endpoints web (`PaginaControllerTest`).
+A suíte executa **43 testes automatizados** cobrindo o orquestrador do agente (`AgenteServiceTest`), motor local (`LlmSimuladoTest`), catálogo e banco H2/Flyway (`CatalogoServiceTest`), resiliência do cliente Gemini (`GeminiLlmClientTest`) e endpoints web e `/health` (`PaginaControllerTest`).
 
 ---
 

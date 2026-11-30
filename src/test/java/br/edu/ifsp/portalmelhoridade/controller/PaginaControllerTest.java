@@ -32,6 +32,13 @@ class PaginaControllerTest {
     }
 
     @Test
+    void endpointHealthRespondeOk() throws Exception {
+        mvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("ok"));
+    }
+
+    @Test
     void apiDoAgenteDevolveChamadasValidadas() throws Exception {
         mvc.perform(post("/api/agente").contentType("application/json")
                         .content("{\"texto\":\"Quero ver os postos de vacinação, mas com letras bem grandes\",\"nivelFonte\":0}"))

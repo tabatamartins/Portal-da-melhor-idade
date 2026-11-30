@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" th:href="@{/img/icon-192.png}">
 <link rel="icon" type="image/png" th:href="@{/img/icon-192.png}">
 
-<link rel="stylesheet" th:href="@{/css/estilo.css?v=2.1}">
+<link rel="stylesheet" th:href="@{/css/estilo.css?v=2.2}">
 </head>
 <body>
 <div class="phone">
@@ -67,8 +67,8 @@
     
     <div class="chat-messages" id="chat-msgs" role="log" aria-live="polite">
       <div class="chat-bubble bot">
-        <p>Olá! Sou o assistente do <b>Portal da Melhor Idade</b>. Como posso te ajudar hoje?</p>
-        <small>Você pode falar pelo microfone ou tocar em uma das opções abaixo:</small>
+        <p>Olá. Sou o assistente virtual automático do <b>Portal da Melhor Idade</b>. Como posso ajudar?</p>
+        <small>Você pode escrever, falar pelo microfone ou tocar em uma das opções abaixo:</small>
       </div>
     </div>
     
@@ -99,6 +99,6 @@
 
 <!-- Conteúdo do CatalogoService, entregue à interface como JSON. -->
 <script th:inline="javascript">window.PMI_CATALOGO = /*[[${catalogo}]]*/ {secoes: [], emergencias: []};</script>
-<script th:src="@{/js/portal.js?v=2.1}"></script>
+<script th:src="@{/js/portal.js?v=2.2}"></script>
 </body>
 </html>

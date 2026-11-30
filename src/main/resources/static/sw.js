@@ -1,63 +1,90 @@
-/* Service Worker para PWA do Portal da Melhor Idade - Hortolândia */
-const CACHE_NAME = 'pmi-cache-v2';
+/* Service Worker resiliente (offline-first / proteção contra HTTP 503) — Portal da Melhor Idade */
+const CACHE_NAME = 'pmi-cache-v3';
 const ASSETS_TO_CACHE = [
   '/',
-  '/css/estilo.css',
-  '/js/portal.js',
+  '/css/estilo.css?v=2.2',
+  '/js/portal.js?v=2.2',
   '/manifest.json',
+  '/img/logo.png',
   '/img/icon-192.png',
   '/img/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    }).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : null))))
+      .then(() => self.clients.claim())
   );
 });
 
+function respostaValidaParaCache(res, exigeHtml) {
+  if (!res || !res.ok || res.status !== 200) return false;
+  if (res.headers && res.headers.get('x-render-routing')) return false;
+  if (exigeHtml) {
+    const ct = (res.headers && res.headers.get('content-type')) || '';
+    if (!ct.toLowerCase().includes('text/html')) return false;
+  }
+  return true;
+}
+
 self.addEventListener('fetch', (event) => {
-  // Chamadas de API do agente não devem ser cacheadas
-  if (event.request.url.includes('/api/')) {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
+
+  // Navegação principal: entrega do cache imediatamente (evita tela 503 do Render)
+  // e atualiza silenciosamente em segundo plano quando o servidor responder HTTP 200.
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match('/').then((cached) => {
+          const networkPromise = fetch(req)
+            .then((netRes) => {
+              if (respostaValidaParaCache(netRes, true)) {
+                cache.put('/', netRes.clone());
+                return netRes;
+              }
+              return cached || netRes;
+            })
+            .catch(() => cached);
+
+          return cached || networkPromise;
+        })
+      )
+    );
     return;
   }
 
-  // Network-First para páginas e Cache-First para estáticos
+  // Recursos estáticos (CSS, JS, imagens, manifest): cache-first com atualização em segundo plano
   event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        return networkResponse;
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(req).then((cachedExact) =>
+        cachedExact || cache.match(req, { ignoreSearch: true })
+      ).then((cached) => {
+        const networkPromise = fetch(req)
+          .then((netRes) => {
+            if (respostaValidaParaCache(netRes, false)) {
+              cache.put(req, netRes.clone());
+              return netRes;
+            }
+            return cached || netRes;
+          })
+          .catch(() => cached);
+
+        return cached || networkPromise;
       })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (event.request.mode === 'navigate') {
-            return caches.match('/');
-          }
-        });
-      })
+    )
   );
 });

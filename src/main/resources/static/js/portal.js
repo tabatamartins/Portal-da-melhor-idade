@@ -21,6 +21,8 @@ function ic(n){
  var mapa={call:"☎",person:"●",volunteer_activism:"♥",verified:"✓",volume_up:"🔊",
  arrow_back:"←",accessibility_new:"♿",chevron_right:"›",search:"⌕",contrast:"◐",
  dark_mode:"☾",health_and_safety:"✚",balance:"⚖",warning:"⚠",
+ medical_services:"✚",local_hospital:"🏥",vaccines:"💉",calendar_month:"📅",
+ groups:"👥",theater_comedy:"🌳",local_fire_department:"🚒",local_police:"🚓",shield:"🛡",
  support_agent:"☏",mic:"🎙",smart_toy:"✦",school:"▣",supervisor_account:"♧",psychology:"✦"};
  return '<span class="ms" aria-hidden="true">'+(mapa[n]||"•")+'</span>'
 }
@@ -44,8 +46,16 @@ function falar(t){
  return true;
 }
 
-/* ---------- Dados (vêm do servidor Java) ---------- */
+/* ---------- Dados (vêm do servidor Java, com cache local de segurança) ---------- */
 var CATALOGO=window.PMI_CATALOGO||{secoes:[],emergencias:[]};
+try{
+ if(CATALOGO.secoes&&CATALOGO.secoes.length){
+  localStorage.setItem("pmi_catalogo_v1",JSON.stringify(CATALOGO));
+ } else {
+  var catSalvo=JSON.parse(localStorage.getItem("pmi_catalogo_v1")||"null");
+  if(catSalvo&&catSalvo.secoes&&catSalvo.secoes.length) CATALOGO=catSalvo;
+ }
+}catch(e){}
 var D={};
 CATALOGO.secoes.forEach(function(x){
  var o={t:x.titulo,s:x.subtitulo,c:x.cor,i:x.icone};
@@ -295,10 +305,84 @@ function processar(txt,fromChat){
  .catch(function(){
   clearTimeout(timer);
   var tEl=$("#chat-typing");if(tEl)tEl.remove();
-  if(badge)badge.textContent="✦ Assistente Conectado";
+  var local=interpretarLocalOffline(txt);
+  if(local){
+   if(badge)badge.textContent="✦ Modo local (reconectando…)";
+   logar("  servidor indisponível → fallback local no navegador");
+   var secaoLocal=null,isEmergLocal=!!local.isEmerg;
+   (local.chamadas||[]).forEach(function(c){
+    var e=permitida(c);if(e)return;
+    var res=TOOLS[c.name](c.arguments);
+    logar("  ✓ [local] "+JSON.stringify(c)+" → "+JSON.stringify(res));
+    if(c.name==="navegarParaSecao"&&res&&res.sucesso){
+     secaoLocal=c.arguments?c.arguments.idSecao:null;
+     if(secaoLocal==="emergencia") isEmergLocal=true;
+    }
+   });
+   say(local.mensagem);
+   addChatMsg(local.mensagem,false,local.mensagem,isEmergLocal,secaoLocal);
+   falar(local.mensagem);
+   if(secaoLocal){
+    setTimeout(function(){toggleChat(false);},1100);
+   }
+   acordarServidor();
+   return;
+  }
+  if(badge)badge.textContent="✦ Modo local (sem conexão)";
   logar("  falha ou tempo esgotado → FA01");
-  fa01("Não consegui falar com o assistente agora. Use as opções abaixo.");
+  fa01("A conexão oscilou agora. Você pode usar as opções diretas na tela enquanto reconecto.");
+  acordarServidor();
  });
+}
+
+/* Contingência local no navegador caso o servidor esteja acordando (503) ou sem internet */
+function interpretarLocalOffline(raw){
+ var t=(raw||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+ if(!t) return null;
+ var chamadas=[],isEmerg=false,secao=null;
+ if(/(aument|letra.?pequen|nao consigo ler|letras?.{0,10}grand|maior)/.test(t)&&!/nao.{0,12}aument/.test(t)){
+  chamadas.push({name:"ajustarFonte",arguments:{delta:2}});
+ } else if(/(diminu|letra.{0,12}grand|menor)/.test(t)&&!/nao.{0,12}diminu/.test(t)){
+  chamadas.push({name:"ajustarFonte",arguments:{delta:-1}});
+ }
+ if(/(deslig|tir|remov|desativ).{0,18}contraste/.test(t)){
+  chamadas.push({name:"alterarContraste",arguments:{ativo:false}});
+ } else if(/(contraste|muito claro|nao.{0,10}enxerg)/.test(t)){
+  chamadas.push({name:"alterarContraste",arguments:{ativo:true}});
+ }
+ if(/(emergen|samu|socorro|dor no peito|passando mal|caiu|bombeiro|policia|\b192\b|\b193\b|\b190\b|disque 100)/.test(t)){
+  secao="emergencia";isEmerg=true;
+ } else if(/(saude|posto|ubs|upa|vacin|remedio|consulta|medico|rosolem|hospital)/.test(t)){
+  secao="saude";
+ } else if(/(cras|\bbpc\b|loas|cadunico|aposentad|inss|estatuto|benefic)/.test(t)||(/\bdireitos?\b/.test(t)&&!/(enxerg\w*|ver|vendo|ler|lendo|ouvir)\s+direito/.test(t))){
+  secao="direitos";
+ } else if(/(lazer|ccmi|onibus|transporte|gratuid|passe|parque|danca|ginastica)/.test(t)){
+  secao="lazer";
+ } else if(/(inicio|pagina inicial|home)/.test(t)){
+  secao="home";
+ } else if(/(busc|pesquis|procur)/.test(t)){
+  secao="busca";
+ }
+ if(secao){
+  chamadas.push({name:"navegarParaSecao",arguments:{idSecao:secao}});
+  if(/\b(le|ler|leia|ouvir)\b/.test(t)&&!/nao\s+consigo\s+ler/.test(t)&&secao!=="home"&&secao!=="busca"){
+   chamadas.push({name:"executarLeituraVoz",arguments:{idSecao:secao}});
+  }
+ }
+ if(!chamadas.length) return null;
+ var msgs={
+  emergencia:"Abrindo os telefones de emergência. Para socorro imediato, ligue 192 (SAMU) ou 193 (Bombeiros).",
+  saude:"Abrindo Saúde e Bem-Estar com os postos e UPAs de Hortolândia.",
+  direitos:"Abrindo Direitos e Benefícios (CRAS, BPC e Estatuto da Pessoa Idosa).",
+  lazer:"Abrindo Transporte e Lazer (CCMI, parque e gratuidade no ônibus).",
+  home:"Voltando para a página inicial.",
+  busca:"Abrindo a busca de serviços."
+ };
+ return {chamadas:chamadas,isEmerg:isEmerg,mensagem:secao?msgs[secao]:"Ajuste aplicado na tela."};
+}
+
+function acordarServidor(){
+ try{fetch("/health",{cache:"no-store"}).catch(function(){});}catch(e){}
 }
 
 var micRecognition=null;
@@ -450,4 +534,6 @@ document.addEventListener("keydown",function(e){
 load();apply();var h0=(location.hash||"").slice(1);go(D[h0]||(V[h0]&&h0!=="det")?h0:"home");
 ligaMic("#mic","#cmd");
 ligaMic("#chat-mic","#chat-input");
+acordarServidor();
+setInterval(function(){if(!document.hidden)acordarServidor();},240000);
 })();

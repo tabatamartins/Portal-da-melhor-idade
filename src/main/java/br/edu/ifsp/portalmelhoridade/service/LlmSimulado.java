@@ -63,12 +63,12 @@ public class LlmSimulado implements ProvedorLlm {
             "\\b(pesquis|busc|procur|encontr)\\b");
 
     private static final Map<String, String> MENSAGEM_SEC = Map.of(
-            "saude",      "Abrindo Saúde com postos, UPAs e serviços de Hortolândia! 🏥",
-            "direitos",   "Abrindo Direitos e Assistência Social — CRAS, BPC e benefícios. ⚖️",
-            "emergencia", "Abrindo Emergências. Se for urgência, ligue direto pelo número na tela! 🚨",
-            "lazer",      "Abrindo Lazer e Transporte — atividades do CCMI e gratuidade de ônibus. 🎉",
-            "busca",      "Abrindo a Busca de Serviços do Portal! 🔍",
-            "home",       "Voltando para a página inicial do Portal! 🏠"
+            "saude",      "Abrindo a seção de Saúde com postos, UPAs e serviços de Hortolândia.",
+            "direitos",   "Abrindo a seção de Direitos e Assistência Social (CRAS, BPC e benefícios).",
+            "emergencia", "Abrindo os canais de emergência. Em caso de urgência, ligue diretamente pelo número exibido na tela.",
+            "lazer",      "Abrindo a seção de Transporte e Lazer (CCMI e gratuidade de ônibus).",
+            "busca",      "Abrindo a busca de serviços do portal.",
+            "home",       "Voltando para a página inicial do portal."
     );
 
     @Override
@@ -100,27 +100,27 @@ public class LlmSimulado implements ProvedorLlm {
         // Saudações
         if (t.matches(".*\\b(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bom|opa|alo|hey|boa|salve)\\b.*")) {
             String hora = saudacaoHoraria();
-            return ok(hora + "! Que bom te ver por aqui 😊 Sou a Iris, assistente do Portal da Melhor Idade de Hortolândia. Como posso te ajudar hoje?");
+            return ok(hora + ". Sou o assistente virtual automático do Portal da Melhor Idade de Hortolândia. Como posso ajudar?");
         }
 
         // Como vai / estado do usuário
         if (t.matches(".*\\b(como vai|como voce ta|como esta voce|tudo bem|tudo certo|ta bem|esta bem|e voce)\\b.*")) {
-            return ok("Estou ótima, obrigada por perguntar! 😊 E você, como está se sentindo? Posso ajudar com saúde, direitos, lazer ou qualquer dúvida do dia a dia.");
+            return ok("Sou um sistema automático do Portal da Melhor Idade e estou disponível para atendimento. Informe o que deseja consultar sobre saúde, direitos, lazer ou emergências.");
         }
 
         // Quem é você / apresentação
         if (t.matches(".*\\b(quem e voce|o que voce faz|como funciona|quem criou|para que serve|como me ajuda|voce e um robo|e uma ia|inteligencia artificial)\\b.*")) {
-            return ok("Sou a Iris, assistente virtual do Portal da Melhor Idade de Hortolândia! 🌟 Posso ajudar com saúde, direitos, atividades de lazer, emergências e muito mais. Pode me perguntar à vontade!");
+            return ok("Sou um assistente virtual automático (um programa de computador) do Portal da Melhor Idade de Hortolândia. Posso localizar postos de saúde, direitos, atividades de lazer, telefones de emergência e ajustar o tamanho das letras ou o contraste da tela.");
         }
 
         // Agradecimentos
         if (t.matches(".*\\b(obrigado|obrigada|valeu|muito obrigado|muito obrigada|agradeco|agradecida|que otimo|que bom|perfeito|maravilhoso|excelente)\\b.*")) {
-            return ok("Que ótimo! Fico muito feliz em ajudar 😊 Se precisar de mais alguma coisa, é só me chamar!");
+            return ok("De nada. Se precisar de outra informação do portal, envie uma nova mensagem.");
         }
 
         // Despedida
         if (t.matches(".*\\b(tchau|ate logo|ate mais|ate breve|adeus|bye|boa noite|tenha um bom|cuida se|fui)\\b.*")) {
-            return ok("Tchau! Cuide-se bem e qualquer dúvida é só me chamar 😊 Tenha um ótimo dia!");
+            return ok("Atendimento encerrado. Quando precisar consultar o portal novamente, basta enviar uma mensagem.");
         }
 
         // ============================================================
@@ -130,41 +130,41 @@ public class LlmSimulado implements ProvedorLlm {
         // Dor / mal-estar (não emergência)
         if (t.matches(".*\\b(dor de cabeca|dor de barriga|enjoo|nausea|tontura|cansaco|cansada|cansado|fraqueza|dor nas costas|dor no joelho|dor muscular)\\b.*")
                 && !SEC_EMERGENCIA.matcher(t).find()) {
-            return ok("Sentindo-se mal? 😟 Para dores e mal-estar, o ideal é consultar seu médico ou visitar a UBS mais próxima. Quer que eu mostre os postos de saúde de Hortolândia?");
+            return ok("Como sou um sistema automático, não faço avaliação médica. Para dores ou mal-estar, procure seu médico ou a UBS mais próxima. Se desejar, peça para abrir a seção de Saúde.");
         }
 
         // Pressão alta / diabetes
         if (t.matches(".*\\b(pressao alta|hipertensao|pressao baixa|diabetes|glicose|insulina|diabetico)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "saude"))),
-                    "Para controle de pressão e diabetes, acompanhamento regular na UBS é fundamental! Abri a seção de saúde com os postos de Hortolândia. 🏥");
+                    "Para controle de pressão e diabetes, o acompanhamento regular na UBS é recomendado. A seção de Saúde foi aberta com os postos de Hortolândia.");
         }
 
         // Remédio / medicamento
         if (t.matches(".*\\b(remedio|medicamento|farmacia popular|remedios|posologia|tomar remedio|esqueci.{0,15}remedio)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "saude"))),
-                    "Medicamentos básicos podem ser retirados com receita na UBS. Nunca altere doses sem orientação médica! Abri a seção de saúde. 💊");
+                    "Medicamentos básicos podem ser retirados com receita na UBS. Não altere doses sem orientação médica. A seção de Saúde foi aberta na tela.");
         }
 
         // Vacinas
         if (t.matches(".*\\b(vacina|vacinacao|gripe|covid|influenza|pneumonia|vacinar)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "saude"))),
-                    "A vacinação para a terceira idade é feita em todas as UBSs de Hortolândia, de segunda a sexta. Abri a lista de postos na tela! 💉");
+                    "A vacinação é realizada nas UBSs de Hortolândia, de segunda a sexta-feira. A lista de serviços de Saúde foi aberta na tela.");
         }
 
         // Sono / dormir
         if (t.matches(".*\\b(dormir|sono|insonia|nao durmo|nao consigo dormir|dormindo mal|acordando cedo|cansado de dia)\\b.*")) {
-            return ok("Dificuldade para dormir é bem comum! 😴 Algumas dicas: evite celular e TV antes de dormir, tome um chá de camomila, e mantenha horários regulares. Se persistir, consulte seu médico na UBS.");
+            return ok("Como sistema automático, não presto orientação clínica. Se a dificuldade para dormir persistir, procure atendimento médico na UBS de referência.");
         }
 
         // Alimentação / dieta
         if (t.matches(".*\\b(comer|alimentacao|dieta|emagrecer|engordei|peso|nutricionista|frutas|verduras|agua|hidratacao)\\b.*")) {
-            return ok("Uma boa alimentação faz toda a diferença! 🥗 Priorize frutas, verduras, e beba bastante água (pelo menos 6 copos por dia). Para orientação personalizada, consulte o nutricionista na UBS de Hortolândia.");
+            return ok("Para orientação nutricional adequada ao seu caso, procure agendamento com a equipe de saúde na UBS de referência em Hortolândia.");
         }
 
         // Exercício físico
         if (t.matches(".*\\b(exercicio|atividade fisica|caminhar|caminhar|academia|alongamento|fisioterapia|fisioterapeuta)\\b.*")
                 && !SEC_LAZER.matcher(t).find()) {
-            return ok("Exercícios são ótimos para a saúde! 🚶 Caminhadas leves de 30 minutos por dia já fazem muito bem. O CCMI de Hortolândia oferece ginástica, dança e hidroginástica. Quer ver as atividades?");
+            return ok("O CCMI de Hortolândia oferece atividades físicas gratuitas para pessoas com 60 anos ou mais. Peça para abrir Transporte e Lazer para consultar endereços e telefones.");
         }
 
         // ============================================================
@@ -172,11 +172,11 @@ public class LlmSimulado implements ProvedorLlm {
         // ============================================================
 
         if (t.matches(".*\\b(golpe|fraude|estelionato|enganaram|roubaram|clonaram|falso|mentira|golpista|bandido ligou|banco ligou|cartao clonado)\\b.*")) {
-            return ok("⚠️ Muito cuidado com golpes! Bancos NUNCA pedem senha por telefone ou WhatsApp. Se receber ligação suspeita, desligue e ligue de volta para o número oficial do seu banco. Em caso de crime, ligue 190 (Polícia).");
+            return ok("Atenção: bancos não solicitam senhas por telefone ou WhatsApp. Em caso de ligação suspeita, desligue e contate o número oficial do banco. Em caso de crime, ligue 190 (Polícia Militar).");
         }
 
         if (t.matches(".*\\b(senha|cartao|conta bancaria|pix|transferencia|deposito)\\b.{0,30}\\b(pedir|pedindo|solicitando|enviar|entregar)\\b.*")) {
-            return ok("⚠️ ATENÇÃO! Nunca forneça senha, cartão ou faça transferências por pedido de terceiros. Isso é sinal de golpe! Ligue para seu banco pelo número do cartão e comunique à polícia pelo 190.");
+            return ok("Atenção: não forneça senhas, dados de cartão nem faça transferências a pedido de terceiros. Contate o número oficial do seu banco e, se necessário, acione a Polícia Militar pelo 190.");
         }
 
         // ============================================================
@@ -185,7 +185,7 @@ public class LlmSimulado implements ProvedorLlm {
 
         if (t.matches(".*\\b(celular|telefone|smartphone|aplicativo|app|whatsapp|videochamada|chamada de video|internet|wifi|dados)\\b.*")
                 && !SEC_EMERGENCIA.matcher(t).find()) {
-            return ok("Precisa de ajuda com o celular? 📱 Posso te orientar! Qual é a sua dúvida? Seja WhatsApp, ligação, fotos ou aplicativos — pode me perguntar à vontade.");
+            return ok("Posso auxiliar no uso deste portal (aumentar letras, ativar alto contraste, ouvir informações ou abrir seções). Informe o que precisa ajustar ou localizar.");
         }
 
         // ============================================================
@@ -193,7 +193,7 @@ public class LlmSimulado implements ProvedorLlm {
         // ============================================================
 
         if (t.matches(".*\\b(chuva|sol|clima|tempo|temperatura|vai chover|previsao do tempo|faz calor|ta frio)\\b.*")) {
-            return ok("Para saber a previsão do tempo de Hortolândia, você pode verificar no seu celular: abra o Google e pesquise \"tempo em Hortolândia hoje\" 🌤️");
+            return ok("Este assistente não consulta previsão do tempo em tempo real. Para verificar o clima em Hortolândia, utilize um aplicativo de previsão do tempo ou o buscador do celular.");
         }
 
         // ============================================================
@@ -201,7 +201,7 @@ public class LlmSimulado implements ProvedorLlm {
         // ============================================================
 
         if (t.matches(".*\\b(feriado|folga|dia de|aniversario|natal|pascoa|carnaval|dia das maes|dia dos pais|dia do idoso)\\b.*")) {
-            return ok("📅 Posso ajudar com datas comemorativas! O Dia do Idoso é em 1º de outubro. Para feriados municipais de Hortolândia, você pode verificar no site da prefeitura ou me perguntar uma data específica.");
+            return ok("O Dia Nacional da Pessoa Idosa é em 1º de outubro. Para consultar o calendário oficial de feriados municipais de Hortolândia, acesse o site da Prefeitura.");
         }
 
         // ============================================================
@@ -211,13 +211,13 @@ public class LlmSimulado implements ProvedorLlm {
         if (t.matches(".*\\b(estatuto.{0,15}idoso|lei.{0,15}idoso|direito.{0,15}idoso|60 anos|terceira idade|melhor idade)\\b.*")
                 && !SEC_DIREITOS.matcher(t).find()) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "direitos"))),
-                    "O Estatuto do Idoso (Lei 10.741/2003) garante prioridade em serviços, saúde, transporte gratuito e proteção contra discriminação. Abri a seção de Direitos para você! ⚖️");
+                    "O Estatuto da Pessoa Idosa (Lei nº 10.741/2003) assegura prioridade em atendimentos e proteção legal. A seção de Direitos foi aberta na tela.");
         }
 
         // Aposentadoria / INSS
         if (t.matches(".*\\b(aposentadoria|inss|previdencia|pensao|beneficio|bpc|loas|auxilio)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "direitos"))),
-                    "Para dúvidas sobre aposentadoria e benefícios, o CRAS de Hortolândia pode orientar presencialmente. Abri a seção de Direitos com mais informações! 📋");
+                    "Orientações sobre BPC/LOAS e CadÚnico são oferecidas no CRAS de Hortolândia e pelo telefone 135 do INSS. A seção de Direitos foi aberta na tela.");
         }
 
         // ============================================================
@@ -226,7 +226,7 @@ public class LlmSimulado implements ProvedorLlm {
 
         if (t.matches(".*\\b(entediado|tediosa|sozinho|sozinha|solidao|nao tenho o que fazer|tempo livre|me divertir|passatempo)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "lazer"))),
-                    "Que tal conhecer as atividades do CCMI? 🎉 Dança, ginástica, coral, artesanato e muito mais — tudo no Centro de Convivência da Melhor Idade de Hortolândia! Abri as opções de lazer.");
+                    "O Centro de Convivência da Melhor Idade (CCMI) de Hortolândia oferece atividades gratuitas como ginástica, dança, coral e artesanato. A seção de Transporte e Lazer foi aberta.");
         }
 
         // ============================================================
@@ -236,64 +236,64 @@ public class LlmSimulado implements ProvedorLlm {
         if (t.matches(".*\\b(telefone|numero|contato|ligar)\\b.{0,20}\\b(samu|ambulancia)\\b.*") ||
                 t.matches(".*\\b(samu|ambulancia)\\b.*\\b(telefone|numero)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "O SAMU é o 192 — gratuito, funciona 24 horas! 🚑 Abri os números de emergência na tela.");
+                    "O telefone do SAMU é 192 (gratuito, 24 horas). A seção de Emergência foi aberta na tela.");
         }
         if (t.matches(".*\\b(telefone|numero|contato|ligar)\\b.{0,20}\\b(policia|pm|viatura)\\b.*") ||
                 t.matches(".*\\b(policia|pm)\\b.*\\b(telefone|numero)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "A Polícia Militar atende pelo 190 — gratuito! 🚔 Abri a seção de emergência.");
+                    "O telefone da Polícia Militar é 190 (gratuito). A seção de Emergência foi aberta na tela.");
         }
         if (t.matches(".*\\b(bombeiro|bombeiros|fogo|incendio)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "Bombeiros: ligue 193 — gratuito, 24 horas! 🚒 Abri os números de emergência na tela.");
+                    "O telefone do Corpo de Bombeiros é 193 (gratuito, 24 horas). A seção de Emergência foi aberta na tela.");
         }
         if (t.matches(".*\\b(disque 100|direitos humanos|denuncia.{0,20}idoso|violencia.{0,20}idoso)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "Disque 100: canal gratuito para denúncias de violência e proteção ao idoso. 📞 Abri a seção de emergência.");
+                    "O Disque 100 é o canal gratuito de denúncias de violação de direitos. A seção de Emergência foi aberta na tela.");
         }
         if (t.matches(".*\\b(defesa civil)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "A Defesa Civil de Hortolândia atende pelo 199. Abri a seção de emergência. 🛡️");
+                    "O telefone da Defesa Civil de Hortolândia é 199. A seção de Emergência foi aberta na tela.");
         }
         if (t.matches(".*\\b(guarda municipal|gm|seguranca municipal)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "emergencia"))),
-                    "A Guarda Municipal de Hortolândia atende pelo 153. Abri a seção de emergência. 🛡️");
+                    "O telefone da Guarda Municipal de Hortolândia é 153. A seção de Emergência foi aberta na tela.");
         }
 
         // Vaga de idoso / credencial estacionamento
         if (t.matches(".*\\b(vaga.{0,15}idoso|estacionamento.{0,15}idoso|credencial.{0,15}estacionamento|cartao.{0,15}estacionamento)\\b.*")) {
-            return ok("A credencial para vaga de estacionamento reservada à pessoa idosa (a partir de 60 anos) pode ser solicitada no setor de trânsito da Prefeitura ou pelo Poupatempo. 🚗");
+            return ok("A credencial para vaga de estacionamento reservada à pessoa idosa (a partir de 60 anos) pode ser solicitada no setor de trânsito da Prefeitura ou pelo Poupatempo.");
         }
 
         // Agendamento de consultas
         if (t.matches(".*\\b(agendar.{0,15}consulta|marcar.{0,15}consulta|como marco consulta|como agendo consulta)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "saude"))),
-                    "O agendamento de consultas é realizado na sua UBS de referência em Hortolândia com cartão SUS e documento com foto. Abri os postos de saúde na tela! 🏥");
+                    "O agendamento de consultas é realizado na UBS de referência em Hortolândia com cartão SUS e documento com foto. A seção de Saúde foi aberta na tela.");
         }
 
         // Hospital e UPAs
         if (t.matches(".*\\b(hospital|upa|pronto atendimento|urgencia)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "saude"))),
-                    "Hortolândia conta com o Hospital Municipal Mário Covas e as UPAs 24h (Jd. Amanda, Jd. Rosolém e Santa Clara). Abri a lista de saúde para você! 🏥");
+                    "Hortolândia conta com o Hospital Municipal Mário Covas e as UPAs 24h (Jd. Amanda e Jd. Rosolém). A seção de Saúde foi aberta na tela.");
         }
 
         // Cartão transporte / passe livre
         if (t.matches(".*\\b(cartao.{0,15}onibus|bilhete.{0,15}unico|passe livre|gratuidade.{0,15}onibus|como ter passe)\\b.*")) {
             return new Intencao(0.9, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "lazer"))),
-                    "Idosos a partir de 60 anos têm direito à gratuidade no transporte de Hortolândia com o Cartão Bem Idoso. Abri as informações de transporte e lazer! 🚌");
+                    "Pessoas a partir de 60 anos têm direito à gratuidade no transporte municipal em Hortolândia. A seção de Transporte e Lazer foi aberta na tela.");
         }
 
         // Pedido de ajuda geral (vago/ambíguo -> aciona FA01 com opções diretas)
         if (t.matches(".*\\b(o que posso pedir|opcoes)\\b.*")
                 && !SEC_EMERGENCIA.matcher(t).find()) {
-            return ok("Estou aqui para te ajudar! 😊 Você pode me pedir para: 🏥 Ver postos de saúde, 🔠 Aumentar as letras, 🚨 Ver telefones de emergência, 🚌 Ônibus e lazer ou me fazer qualquer pergunta sobre Hortolândia!");
+            return ok("Você pode pedir para abrir Saúde, Direitos, Transporte e Lazer ou Emergências, além de aumentar ou diminuir as letras e ativar o alto contraste.");
         }
         } // fim do bloco de atalhos conversacionais
 
         // Voltar ao início
         if (t.matches(".*\\b(inicio|pagina inicial|home|começo|voltar ao inicio)\\b.*")) {
             return new Intencao(0.95, List.of(new ChamadaTool("navegarParaSecao", Map.of("idSecao", "home"))),
-                    "Voltando para a página inicial do Portal! 🏠");
+                    "Voltando para a página inicial do portal.");
         }
 
         // Normalizar fonte
@@ -308,7 +308,7 @@ public class LlmSimulado implements ProvedorLlm {
                 restante -= passo;
             }
             if (ajustes.isEmpty()) return ok("A fonte já está no tamanho normal.");
-            return new Intencao(0.9, ajustes, "Voltando a fonte ao tamanho normal. ✅");
+            return new Intencao(0.9, ajustes, "Voltando a fonte ao tamanho normal.");
         }
 
         // ============================================================
@@ -356,7 +356,7 @@ public class LlmSimulado implements ProvedorLlm {
 
         double confianca = acertos > 0 ? 0.9 : 0.4;
         String mensagem = acertos > 0
-                ? (!secoes.isEmpty() ? MENSAGEM_SEC.getOrDefault(secoes.get(0), "Pronto! Ação realizada. ✅") : "Pronto! Ação realizada. ✅")
+                ? (!secoes.isEmpty() ? MENSAGEM_SEC.getOrDefault(secoes.get(0), "Pronto. Ação realizada.") : "Pronto. Ação realizada.")
                 : "Não entendi com certeza o que você precisa. Escolha uma das opções abaixo:";
 
         return new Intencao(confianca, chamadas, mensagem);

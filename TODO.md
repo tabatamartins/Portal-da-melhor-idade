@@ -5,7 +5,7 @@ Lista de tarefas concluídas e pendências registradas para evolução contínua
 ## Concluído
 
 - [x] Corrigir falhas no motor local (`LlmSimulado`) para comandos compostos, negação/leitura ("não consigo ler"), falso positivo de `"direito"` ("enxergando direito") e acionamento do fluxo alternativo `FA01` em frases ambíguas (`ct05`).
-- [x] Alinhar `ValidadorTools.SECOES` (4 seções do catálogo) e `SECOES_NAVEGACAO` (`home`, `busca`), corrigindo `CatalogoServiceTest` e alcançando 42/42 testes automatizados passando (`mvn test`).
+- [x] Alinhar `ValidadorTools.SECOES` (4 seções do catálogo) e `SECOES_NAVEGACAO` (`home`, `busca`), corrigindo `CatalogoServiceTest` e alcançando 43/43 testes automatizados passando (`mvn test`).
 - [x] Atualizar modelo padrão do Gemini para `gemini-3.5-flash-lite` no código e no `render.yaml`.
 - [x] Remover envio da chave Gemini por query string (`?key=`), mantendo apenas o cabeçalho `x-goog-api-key`, e evitar vazamento de detalhes de exceção nos logs.
 - [x] Ajustar timeouts do backend (`3 s` conexão + `4 s` leitura) e do frontend (`8 s` no `portal.js`) para respeitar o limite do requisito `RNF03` (8 s).
