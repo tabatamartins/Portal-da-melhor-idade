@@ -28,18 +28,17 @@
     <button data-go="sobre"><span class="ms" aria-hidden="true">ⓘ</span>Sobre</button>
   </nav>
 
-  <!-- Banner de Instalação do Aplicativo (PWA) -->
-  <div id="pwa-install-banner" class="pwa-banner" hidden>
+  <!-- Banner de Instalação do Aplicativo (PWA) — permanece visível até o usuário instalar -->
+  <div id="pwa-install-banner" class="pwa-banner">
     <div class="pwa-banner-content">
       <span class="ms pwa-icon" aria-hidden="true">📱</span>
       <div>
         <b>Instalar no Celular</b>
-        <p>Acesse o Portal da Melhor Idade como um aplicativo!</p>
+        <p id="pwa-banner-desc">Baixe o Portal da Melhor Idade como aplicativo no seu aparelho!</p>
       </div>
     </div>
     <div class="pwa-banner-actions">
-      <button id="pwa-install-btn" class="pwa-btn-install">Instalar</button>
-      <button id="pwa-dismiss-btn" class="pwa-btn-dismiss" aria-label="Fechar aviso">Depois</button>
+      <button id="pwa-install-btn" class="pwa-btn-install">Baixar / Instalar</button>
     </div>
   </div>
 
