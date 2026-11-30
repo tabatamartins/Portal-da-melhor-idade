@@ -42,18 +42,18 @@ public class GeminiLlmClient implements ProvedorLlm {
             ObjectMapper objectMapper,
             RestClient.Builder restClientBuilder,
             @Value("${gemini.api.key:${GEMINI_API_KEY:}}") String apiKey,
-            @Value("${gemini.model:${GEMINI_MODEL:gemini-2.0-flash}}") String model,
+            @Value("${gemini.model:${GEMINI_MODEL:gemini-3.5-flash-lite}}") String model,
             @Value("${gemini.base-url:https://generativelanguage.googleapis.com/v1beta}") String baseUrl,
-            @Value("${gemini.timeout-seconds:15}") int timeoutSeconds) {
+            @Value("${gemini.timeout-seconds:4}") int timeoutSeconds) {
 
         this.fallback = fallback;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey != null ? apiKey.trim() : "";
-        this.model = (model != null && !model.isBlank()) ? model.trim() : "gemini-2.0-flash";
+        this.model = (model != null && !model.isBlank()) ? model.trim() : "gemini-3.5-flash-lite";
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
-        requestFactory.setReadTimeout(Duration.ofSeconds(Math.max(10, timeoutSeconds)));
+        requestFactory.setConnectTimeout(Duration.ofSeconds(3));
+        requestFactory.setReadTimeout(Duration.ofSeconds(Math.max(1, Math.min(6, timeoutSeconds))));
 
         this.restClient = restClientBuilder
                 .baseUrl(baseUrl)
@@ -71,7 +71,7 @@ public class GeminiLlmClient implements ProvedorLlm {
             String apiKey,
             String model) {
         this(fallback, objectMapper, RestClient.builder(), apiKey, model,
-                "https://generativelanguage.googleapis.com/v1beta", 15);
+                "https://generativelanguage.googleapis.com/v1beta", 4);
     }
 
     @Override
@@ -93,9 +93,9 @@ public class GeminiLlmClient implements ProvedorLlm {
 
         try {
             Map<String, Object> payload = montarPayload(texto, nivelFonte, historico);
-            String uri = "/models/" + model + ":generateContent?key=" + apiKey;
+            String uri = "/models/" + model + ":generateContent";
 
-            logger.debug("Chamando Gemini: modelo={}, texto={}", model, texto.substring(0, Math.min(50, texto.length())));
+            logger.debug("Chamando Gemini: modelo={}", model);
 
             String responseBody = restClient.post()
                     .uri(uri)
@@ -146,8 +146,8 @@ public class GeminiLlmClient implements ProvedorLlm {
             return new Intencao(confianca, chamadas, mensagem, "Gemini");
 
         } catch (Exception ex) {
-            logger.warn("Falha na consulta ao Gemini ({}): {}. Acionando fallback.",
-                    ex.getClass().getSimpleName(), ex.getMessage());
+            logger.warn("Falha na consulta ao Gemini ({}). Acionando fallback.",
+                    ex.getClass().getSimpleName());
             return interpretarFallback(texto, nivelFonte);
         }
     }
@@ -179,7 +179,7 @@ public class GeminiLlmClient implements ProvedorLlm {
                                    - Salas de Vacinação: disponíveis nas 17 UBSs municipais, de segunda a sexta, das 7h30 às 15h30 (Tel geral: (19) 3965-1400)
                                    - Agendamento de Consultas/Exames: presencialmente na sua UBS de referência do bairro com Cartão SUS e RG
                                 2. Lazer e Convivência:
-                                   - CCMI (Centro de Convivência da Melhor Idade): Rua Pevide, 126, Remanso Campineiro e unidade no Jd. Amanda (dança, ginástica, artesanato, coral e passeios - Tel: (19) 3819-3938)
+                                   - CCMI (Centro de Convivência da Melhor Idade): Unidade Remanso Campineiro (Rua Euclides Pires de Assis, 200 - Tel: (19) 3819-7966) e Unidade Jd. Amanda (Av. Tarsila do Amaral, 640 - Tel: (19) 3887-4644) - dança, ginástica, artesanato, coral e passeios
                                    - Cartão Bem Idoso e Transporte Gratuito: gratuidade a partir de 60 anos no transporte coletivo municipal e a partir de 65 anos intermunicipal
                                 3. Direitos e Assistência Social:
                                    - CRAS (Jd. Amanda, Jd. Rosolém, Jd. Santa Clara, Jd. Primavera e Jd. Brasil): orientação para BPC/LOAS, Cadastro Único e benefícios

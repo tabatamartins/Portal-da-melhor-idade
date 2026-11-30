@@ -16,7 +16,8 @@ public class ValidadorTools {
 
     public static final int FONTE_MIN = -2;
     public static final int FONTE_MAX = 4;
-    public static final Set<String> SECOES = Set.of("saude", "direitos", "emergencia", "lazer", "home", "busca");
+    public static final Set<String> SECOES = Set.of("saude", "direitos", "emergencia", "lazer");
+    public static final Set<String> SECOES_NAVEGACAO = Set.of("saude", "direitos", "emergencia", "lazer", "home", "busca");
     private static final Set<String> WHITELIST = Set.of(
             "ajustarFonte", "alterarContraste", "navegarParaSecao", "executarLeituraVoz");
 
@@ -50,7 +51,12 @@ public class ValidadorTools {
                     return Optional.of("parâmetro 'ativo' inválido");
                 }
             }
-            case "navegarParaSecao", "executarLeituraVoz" -> {
+            case "navegarParaSecao" -> {
+                if (!(args.get("idSecao") instanceof String id) || !SECOES_NAVEGACAO.contains(id)) {
+                    return Optional.of("seção inexistente");
+                }
+            }
+            case "executarLeituraVoz" -> {
                 if (!(args.get("idSecao") instanceof String id) || !SECOES.contains(id)) {
                     return Optional.of("seção inexistente");
                 }

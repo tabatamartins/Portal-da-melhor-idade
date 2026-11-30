@@ -33,10 +33,10 @@ public class LlmSimulado implements ProvedorLlm {
             "(deslig|desativ|tir|remov|normaliz).{0,25}contraste" +
             "|(nao quero|nao use|sem).{0,20}(alto )?contraste");
     private static final Pattern CONTRASTE_ON = Pattern.compile(
-            "(ativ|lig).{0,20}contraste|alto contraste|contraste alto|" +
+            "(ativ|lig).{0,20}contraste|alto contraste|contraste alto|muito claro|claro demais|" +
             "nao (to |estou )?enxerg|nao enxergo|vista cansad|dificuldade.{0,15}ver");
     private static final Pattern LER = Pattern.compile(
-            "\\b(le|ler|leia|ouvir|ouca|fala|falar|escuta|escutar)\\b" +
+            "(?<!nao consigo )(?<!dificil de )\\b(le|ler|leia|ouvir|ouca|fala|falar|escuta|escutar)\\b" +
             "|le pra mim|leia pra mim|ouvir informacoes");
 
     // --- Seções do portal ---
@@ -50,7 +50,8 @@ public class LlmSimulado implements ProvedorLlm {
             "agendamento|sadt|rosolem|enfermeira|enfermeiro|" +
             "atendimento medico|pronto.?socorro|hospital|farmacia|exame");
     private static final Pattern SEC_DIREITOS = Pattern.compile(
-            "direito|direitos|estatuto|benefic|gratuid(?!.*(transporte|onibus|passagem))|" +
+            "(?<!enxergando )(?<!enxergar )(?<!enxergo )(?<!ver )(?<!vendo )(?<!ler )(?<!lendo )(?<!ouvir )(?<!ouvindo )(?<!falar )(?<!dormir )\\bdireitos?\\b|" +
+            "estatuto|benefic|gratuid(?!.*(transporte|onibus|passagem))|" +
             "bpc|loas|cras|cadunico|cadastro.?unico|" +
             "assistencia|bolsa|auxilio|pensao|inss|aposentadori|previdencia|amanda");
     private static final Pattern SEC_EMERGENCIA = Pattern.compile(
@@ -82,10 +83,20 @@ public class LlmSimulado implements ProvedorLlm {
             return new Intencao(0.1, List.of(), "Esse pedido não pôde ser processado por segurança.");
         }
 
+        // Verifica se há comandos compostos de acessibilidade ou múltiplas seções
+        boolean temAcessibilidade = AUMENTAR.matcher(t).find()
+                || DIMINUIR.matcher(t).find()
+                || CONTRASTE_ON.matcher(t).find()
+                || CONTRASTE_OFF.matcher(t).find()
+                || LER.matcher(t).find();
+        List<String> secoesPrevias = detectarSecoes(t);
+        boolean comandoComposto = temAcessibilidade || secoesPrevias.size() > 1;
+
         // ============================================================
-        // CONVERSAS DO DIA A DIA
+        // CONVERSAS DO DIA A DIA (apenas quando não há comando composto)
         // ============================================================
 
+        if (!comandoComposto) {
         // Saudações
         if (t.matches(".*\\b(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem|tudo bom|opa|alo|hey|boa|salve)\\b.*")) {
             String hora = saudacaoHoraria();
@@ -272,11 +283,12 @@ public class LlmSimulado implements ProvedorLlm {
                     "Idosos a partir de 60 anos têm direito à gratuidade no transporte de Hortolândia com o Cartão Bem Idoso. Abri as informações de transporte e lazer! 🚌");
         }
 
-        // Pedido de ajuda geral
-        if (t.matches(".*\\b(ajuda|me ajuda|ajudar|socorro|duvida|orientacao|explicar|o que posso pedir|opcoes)\\b.*")
+        // Pedido de ajuda geral (vago/ambíguo -> aciona FA01 com opções diretas)
+        if (t.matches(".*\\b(o que posso pedir|opcoes)\\b.*")
                 && !SEC_EMERGENCIA.matcher(t).find()) {
             return ok("Estou aqui para te ajudar! 😊 Você pode me pedir para: 🏥 Ver postos de saúde, 🔠 Aumentar as letras, 🚨 Ver telefones de emergência, 🚌 Ônibus e lazer ou me fazer qualquer pergunta sobre Hortolândia!");
         }
+        } // fim do bloco de atalhos conversacionais
 
         // Voltar ao início
         if (t.matches(".*\\b(inicio|pagina inicial|home|começo|voltar ao inicio)\\b.*")) {
@@ -334,15 +346,18 @@ public class LlmSimulado implements ProvedorLlm {
                 acertos++;
                 if (ler) chamadas.add(new ChamadaTool("executarLeituraVoz", Map.of("idSecao", secao)));
             }
-        } else if (ler) {
-            chamadas.clear();
+        } else if (ler && chamadas.isEmpty()) {
             acertos = 0;
         }
 
-        double confianca = acertos > 0 ? 0.9 : 0.85;
+        if (acertos == 0 && (negacaoAumentar || negacaoDiminuir)) {
+            return ok("Tudo bem, mantive o tamanho das letras como está.");
+        }
+
+        double confianca = acertos > 0 ? 0.9 : 0.4;
         String mensagem = acertos > 0
                 ? (!secoes.isEmpty() ? MENSAGEM_SEC.getOrDefault(secoes.get(0), "Pronto! Ação realizada. ✅") : "Pronto! Ação realizada. ✅")
-                : "Posso te ajudar com postos de saúde, direitos e benefícios, transporte, lazer e telefones de emergência em Hortolândia! Me diga o que você procura ou escolha uma das opções abaixo 😊";
+                : "Não entendi com certeza o que você precisa. Escolha uma das opções abaixo:";
 
         return new Intencao(confianca, chamadas, mensagem);
     }
