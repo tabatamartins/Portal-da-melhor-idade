@@ -243,7 +243,7 @@ function processar(txt,fromChat){
  typ.innerHTML='<span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="typing-text">Pensando…</span>';
  if(msgs){msgs.appendChild(typ);msgs.scrollTop=msgs.scrollHeight}
  var badge=$("#chat-badge");if(badge)badge.textContent="✦ Pensando…";
- var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},14000); /* 14 s para acomodar IA */
+ var ctrl=new AbortController(),timer=setTimeout(function(){ctrl.abort()},8000); /* Limite de 8 s conforme RNF03 */
  fetch("/api/agente",{
   method:"POST",
   headers:{"Content-Type":"application/json"},
